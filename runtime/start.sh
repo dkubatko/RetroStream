@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eu
 umask 077
-export -n RETROSTREAM_USER RETROSTREAM_PASSWORD
+export -n RETROSTREAM_USER RETROSTREAM_PASSWORD PROWLARR_API_KEY
 mkdir -p "$XDG_RUNTIME_DIR" "$HOME"/.config/{sunshine,retroarch} "$HOME"/{saves,states,bios}
 # Xvfb can leave a stale lock after a container restart.
 rm -f /tmp/.X99-lock /tmp/.X11-unix/X99
@@ -38,7 +38,7 @@ sunshine &
 server=$!
 python3 /opt/retro/input_bridge.py relay "$server" &
 relay=$!
-RETROSTREAM_USER="${RETROSTREAM_USER:-admin}" RETROSTREAM_PASSWORD="${RETROSTREAM_PASSWORD:-admin}" python3 /opt/retro/control.py &
+PROWLARR_API_KEY="${PROWLARR_API_KEY:-}" RETROSTREAM_USER="${RETROSTREAM_USER:-admin}" RETROSTREAM_PASSWORD="${RETROSTREAM_PASSWORD:-admin}" python3 /opt/retro/control.py &
 web=$!
 trap 'kill -TERM "$server" 2>/dev/null || true' TERM INT
 wait -n "$server" "$relay" "$web" || true
