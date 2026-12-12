@@ -27,7 +27,7 @@ services:
       - state:/home/ubuntu
       - games:/games:ro
     ports:
-      - ${TOWER_IP:?Set TOWER_IP in .env}:8790:8790/tcp
+      - 8790:8790/tcp
       - ${TOWER_IP:?Set TOWER_IP in .env}:47984:47984/tcp
       - ${TOWER_IP:?Set TOWER_IP in .env}:47989:47989/tcp
       - ${TOWER_IP:?Set TOWER_IP in .env}:48010:48010/tcp

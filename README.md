@@ -14,7 +14,7 @@ The optional `./build` command builds a development image on your local Docker e
 
 ## Web library and browser play
 
-Visit **https://tower.local:8790/** or use the LAN IPv4 address on port 8790. The certificate is self-signed. Check its fingerprint with the server administrator before trusting it. The default login is `admin` / `admin`. Change `RETROSTREAM_USER` and `RETROSTREAM_PASSWORD` in the container configuration. The Mac deployment helper preserves these variables from the existing container. Keep the service on a trusted LAN. Sessions expire after seven days or a container restart.
+Visit **https://tower:8790/**, **https://tower.local:8790/** or use the LAN IPv4 address on port 8790. The certificate is self-signed. Check its fingerprint with the server administrator before trusting it. The default login is `admin` / `admin`. Change `RETROSTREAM_USER` and `RETROSTREAM_PASSWORD` in the container configuration. The Mac deployment helper preserves these variables from the existing container. Keep the service on a trusted LAN. Sessions expire after seven days or a container restart.
 
 Sign in to search, edit titles and covers, mark favorites, hide or restore games, upload a single console ROM, or rescan the mounted library. Hidden games and their saves stay on disk. Choose **Play in browser** and click the picture for keyboard input. Use the arrow keys, Z, X, Enter and right Shift for the NES demo. PC games accept mouse and keyboard. Standard browser gamepads map to keyboard and mouse controls. Save first, leave fullscreen with Escape and select **Exit game**. A disconnected browser can resume in the same login for about 90 seconds.
 
