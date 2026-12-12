@@ -1,0 +1,19 @@
+#!/bin/sh
+# Deploy a published revision from the Mac without copying source to Tower.
+set -eu
+cd "$(dirname "$0")"
+. ./.env
+revision=$(git rev-parse --verify "${1:-HEAD}^{commit}")
+case "$TOWER_IP" in *[!0-9.]*|'') echo 'Set an IPv4 address in .env' >&2; exit 1;; esac
+image=ghcr.io/dkubatko/retrostream:$revision
+./tower-ssh "set -eu
+  docker pull -q $image
+  test \"\$(docker image inspect $image --format '{{index .Config.Labels \"org.opencontainers.image.revision\"}}')\" = '$revision'
+  if docker inspect retrostream >/dev/null 2>&1; then
+    if docker top retrostream -eo comm | grep -Eq '^(retroarch|dosbox|.*\\.exe)$'; then
+      echo 'Quit the active game in Moonlight before deploying.' >&2
+      exit 1
+    fi
+    docker tag \"\$(docker inspect retrostream --format '{{.Image}}')\" retrostream:previous
+  fi
+  TOWER_IP=$TOWER_IP RETROSTREAM_TAG=$revision docker compose --project-name retrostream -f - up -d --no-build --pull never retrostream" < compose.yaml

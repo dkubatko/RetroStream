@@ -1,0 +1,4 @@
+#!/bin/sh
+# Use Tower's existing SSH identity even when MagicDNS isn't running on the Mac.
+. "$(dirname "$0")/.env"
+exec ssh -o BatchMode=yes -o Hostname="$TOWER_IP" -o HostKeyAlias=tower tower "$@"

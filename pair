@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+case "${1-}" in
+    Mac) client=Mac ;;
+    *) client='Apple TV' ;;
+esac
+printf 'Enter the four digits shown by Moonlight on %s\n' "$client"
+read -r pin
+case "$pin" in
+    [0-9][0-9][0-9][0-9]) ;;
+    *) echo 'Expected four digits'; exit 1;;
+esac
+printf '%s' "$pin" | ./tower-ssh "docker exec -i -u 1000 retrostream python3 /opt/retro/pair.py '$client'"

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Copy just the selected file or PC directory to the private games volume.
+set -eu
+if [ "$#" != 2 ]; then echo 'Usage: ./import-game SYSTEM PATH' >&2; exit 1; fi
+case "$1" in
+  windows|dos) test -f "$2/launch.txt" || { echo 'Missing launch.txt'; exit 1; };;
+  nes|snes|genesis|sms|gg|gb|gbc|gba|nds|ps1|pce) test -f "$2";;
+  *) echo 'Unknown system'; exit 1;;
+esac
+name=$(basename "$2")
+case "$name" in .|..|/|-*) exit 1;; esac
+if [ -n "$(find "$2" -type l -print -quit)" ]; then echo 'Symlinks are unsupported'; exit 1; fi
+COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$(dirname "$2")" "./$name" |
+./tower-ssh "docker run --rm -i --network none -v retrostream_games:/games \$(docker inspect retrostream --format '{{.Image}}') sh -ec 'mkdir -p /games/$1; tar --no-same-owner --keep-old-files -xf - -C /games/$1'"
+echo 'When everyone is done playing, use Refresh Games.command.'

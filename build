@@ -1,0 +1,5 @@
+#!/bin/sh
+# Optional local development build. Production is built by GitHub Actions.
+set -eu
+cd "$(dirname "$0")"
+exec docker build --platform linux/amd64 -t retrostream:dev .
