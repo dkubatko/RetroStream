@@ -38,7 +38,7 @@ dialog::backdrop{background:#080c19bb;backdrop-filter:blur(6px)}
 #platform{width:auto}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr));gap:25px;margin-top:24px}
 article{position:relative}
-article img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;image-rendering:pixelated}
+article img{display:block;width:100%;aspect-ratio:5/3;object-fit:contain;background:#101628}
 article .row{padding:0 20px 20px}
 article .gold{flex:1}
 article h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:23px;margin:5px 20px 22px}
@@ -46,7 +46,60 @@ article small{display:block;margin:18px 20px 0}
 .star{position:absolute;top:14px;right:14px;font-size:23px;background:#11172ee0;color:var(--gold);padding:3px 11px}
 #account{margin-top:48px;font-size:14px}
 output{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#fff1d4;color:#182039;padding:14px 24px;border-radius:12px;box-shadow:0 8px 40px #0009}
-canvas{display:block;width:100%;max-height:72vh;object-fit:contain;outline:none!important;touch-action:none;background:black;margin-bottom:16px;cursor:crosshair}
+canvas{display:block;width:100%;max-height:72vh;object-fit:contain;outline:none!important;touch-action:none;background:black;margin-bottom:16px;cursor:none}
 canvas:fullscreen{max-height:none;margin:0}
 body:has(#player:not([hidden])) header{display:none}
 @media(max-width:700px){#welcome{display:block;margin:0 auto}#welcome img{height:190px}#views,#links{gap:0;font-size:14px}#views button{padding:8px}h1,#now{width:100%}button,input,select{padding:10px}}
+select{
+  appearance:none;padding-right:46px;
+  background-image:linear-gradient(45deg,transparent 49%,#d1daef 50% 65%,transparent 66%),linear-gradient(-45deg,transparent 49%,#d1daef 50% 65%,transparent 66%);
+  background-position:right 22px center,right 16px center;
+  background-size:7px 8px;background-repeat:no-repeat;
+}
+canvas.pointer{cursor:default}
+article img{cursor:pointer}
+article img.box{background:radial-gradient(ellipse at bottom,#344363,#11192b)}
+article small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-right:20px}
+article h2{letter-spacing:-.02em}
+#sources{display:flex;gap:8px}
+#sources .active{color:var(--gold);background:#ffcd7314;border-color:#ffcd7361}
+.filters input{flex:1;min-width:140px}
+.filters select{width:auto;max-width:100%}
+.panel{max-width:560px;padding:28px;background:#181f35;border:1px solid var(--line);border-radius:16px;margin-top:30px}
+.listing{padding:18px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;flex-wrap:wrap;overflow-wrap:anywhere}
+.listing>div{flex:1;min-width:min(200px,100%)}
+.listing p{margin:4px 0 0;font-size:14px}
+.listing img{width:74px;height:94px;object-fit:contain}
+.listing select{margin-top:12px}
+.listing progress{display:block;width:100%;margin-top:12px;accent-color:var(--gold)}
+#info img{max-width:100%;width:100%;height:225px;object-fit:contain;margin:20px 0 8px}
+#info p{font-size:15px;overflow-wrap:anywhere}
+a,summary{color:var(--gold);cursor:pointer}
+summary{padding:16px 0}
+#catalogEdit{border-bottom:1px solid var(--line)}
+#catalogEdit .filters{margin:6px 0}
+#matches{max-height:310px;overflow-y:auto}
+#matches .listing{gap:8px}
+#matches .listing img{width:48px;height:62px}
+#matches .listing>div{min-width:100px}
+#matches button{padding:8px}
+#details h2{font-size:24px}
+dialog{width:570px;padding:28px}
+dialog output{position:sticky;display:block;transform:none;left:auto}
+@media(max-width:700px){
+  #links{width:100%;overflow:auto;flex-wrap:nowrap;white-space:nowrap}
+  #links button{padding:8px 10px}
+  #platform{max-width:47%}
+  #lookup input{flex-basis:100%}
+  #lookup select{flex:1}
+  .listing{gap:12px}
+  .listing>div{min-width:140px}
+  .listing img{width:52px;height:70px}
+  #player button{font-size:13px}
+  #player .row{gap:6px}
+  dialog{padding:20px}
+}
+@media(max-width:700px){
+  #links{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+  #links button{padding:7px 3px}
+}

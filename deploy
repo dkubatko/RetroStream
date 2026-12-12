@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 . ./.env
 revision=$(git rev-parse --verify "${1:-HEAD}^{commit}")
 case "$TOWER_IP" in *[!0-9.]*|'') echo 'Set an IPv4 address in .env' >&2; exit 1;; esac
+case "${LONG_SEED_INDEXERS:-}" in *[!0-9,]*) exit 1;; esac
 image=ghcr.io/dkubatko/retrostream:$revision
 ./tower-ssh "set -eu
   docker pull -q $image
@@ -25,4 +26,9 @@ image=ghcr.io/dkubatko/retrostream:$revision
     export RETROSTREAM_PASSWORD=\$(printf '%s\\n' \"\$current_env\" | sed -n 's/^RETROSTREAM_PASSWORD=//p')
     docker tag \"\$(docker inspect retrostream --format '{{.Image}}')\" retrostream:previous
   fi
-  TOWER_IP=$TOWER_IP RETROSTREAM_TAG=$revision docker compose --project-name retrostream -f - up -d --no-build --pull never retrostream" < compose.yaml
+  if [ '${USE_TOWER_PROWLARR:-0}' = 1 ]; then
+    PROWLARR_API_KEY=\$(docker exec prowlarr sed -n 's|.*<ApiKey>\\(.*\\)</ApiKey>.*|\\1|p' /config/config.xml)
+    test -n \"\$PROWLARR_API_KEY\"
+    export PROWLARR_API_KEY
+  fi
+  LONG_SEED_INDEXERS='${LONG_SEED_INDEXERS:-}' TOWER_IP=$TOWER_IP RETROSTREAM_TAG=$revision docker compose --project-name retrostream -f - up -d --no-build --pull never retrostream" < compose.yaml

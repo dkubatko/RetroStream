@@ -16,6 +16,10 @@ def run_pc(key, kind, source, entry=None):
     game = profile/'game'
     if entry and not game.exists():
         # Keep writes (including saves beside the executable) out of the library.
+        if Path(source).is_relative_to('/media/library'):
+            required=sum(p.stat().st_size for p in Path(source).rglob('*') if p.is_file())
+            if shutil.disk_usage(profile).free-required<5*1024**3:
+                raise OSError('Insufficient space for an isolated game copy.')
         stage = profile/'staging'
         shutil.copytree(source, stage, dirs_exist_ok=True, symlinks=True)
         stage.rename(game)

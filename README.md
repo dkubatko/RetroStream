@@ -42,3 +42,18 @@ For a trusted portable 32-bit Windows game, put the relative path of its EXE in 
 Use `./tower-ssh docker stop retrostream` and `./tower-ssh docker start retrostream` to pause and resume the service. Keep the volumes intact. Games share a user account and the container has access to virtual input devices. Only import trusted games.
 
 For a compatible Russian Jul99 CD, the game folder contains the extracted CD under `cd`, the files from data1.cab flattened into the parent, and `launch.txt` pointing to Jul99.exe. [hugo.py](runtime/hugo.py) configures the CD paths and [cnc-ddraw](https://github.com/FunkyFr3sh/cnc-ddraw) for the 4:3 display.
+
+## Discovery and imports
+
+**Discover → Games** searches [LaunchBox](https://gamesdb.launchbox-app.com/) for box art, release year and details. Exact title and platform matches are applied automatically. Use **Details → Find artwork and details** to correct a match. Titles are sent to the catalog for matching. Images are cached privately in the state volume. A matching cover may be unavailable. Console artwork can also use [Libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails).
+
+**Discover → Releases** searches the configured Prowlarr indexers. Review the release name, platform, size and seeding requirements before choosing Download. The chosen platform tells the importer how to handle the files. Results can include releases for other systems. Only use trusted, authorized downloads.
+
+**Settings** tests and stores the qBittorrent login. Credentials are stored as plain text in the private state volume. Trusted games and administrators with access to that volume can read them. Change the default RetroStream password before connecting. The internal connections to Prowlarr and qBittorrent use HTTP on the trusted Tower network. No API keys or download URLs are sent to the browser.
+
+Tower-specific deployment prerequisites:
+
+- Provide an existing, dedicated folder at the Compose bind source with sibling directories `incoming` and `library`. The app user must have access to both and qBittorrent must be able to write to incoming. The original games volume stays read-only.
+- The qBittorrent games category must use `/data/downloads/complete/games`. Each download goes under `RetroStream/incoming/<request ID>`. The library uses hardlinks on the same filesystem with verified copy fallback. Single supported ROMs are imported automatically. ZIP members are extracted separately. Choose an executable for a trusted portable Windows or DOS game. Installers and disc images need manual setup.
+- For the Mac helper set `USE_TOWER_PROWLARR=1` in private `.env` to supply the existing Prowlarr key at deployment. For manual Compose set `PROWLARR_API_KEY`. Set `LONG_SEED_INDEXERS` to a comma-separated list of numeric Prowlarr IDs with the longer seeding requirement.
+- **Requests** tracks only downloads requested through this app. qBittorrent stops each at a ratio of 1 or 24 hours of seeding, whichever comes first. Long-seed indexers use 10 days instead of 24 hours. Only verified imports with a matching stopped torrent, hash, request directory and category qualify for automatic removal. Dismissing a request stops tracking without removing files. Failed or unsupported imports stay available for manual review.

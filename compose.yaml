@@ -13,6 +13,8 @@ services:
       TOWER_IP: ${TOWER_IP:?Set TOWER_IP in .env}
       RETROSTREAM_USER: ${RETROSTREAM_USER:-admin}
       RETROSTREAM_PASSWORD: ${RETROSTREAM_PASSWORD:-admin}
+      LONG_SEED_INDEXERS: "${LONG_SEED_INDEXERS:-}"
+      PROWLARR_API_KEY: ${PROWLARR_API_KEY:-}
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
     group_add: ["71"]
@@ -26,6 +28,11 @@ services:
       - /run/udev/data:/run/udev/data:ro
       - state:/home/ubuntu
       - games:/games:ro
+      - type: bind
+        source: /mnt/user/media/downloads/complete/games/RetroStream
+        target: /media
+        bind:
+          create_host_path: false
     ports:
       - 8790:8790/tcp
       - ${TOWER_IP:?Set TOWER_IP in .env}:47984:47984/tcp

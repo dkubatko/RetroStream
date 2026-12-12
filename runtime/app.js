@@ -13,6 +13,8 @@ function show(id){
   clearInterval(timer);
   for(const el of document.querySelectorAll('section')) el.hidden=el.id!==id;
   $('#links').hidden=id==='welcome';
+  for(const [button,page] of [['discover','explore'],['requests','queue'],['settings','connections']])
+    $('#'+button).classList.toggle('active',id===page);
   $('#home').classList.toggle('active',id==='library');
   $('#devices').classList.toggle('active',id==='pairing');
 }
@@ -32,7 +34,9 @@ function options(select,items){
   if([...select.options].some(o=>o.value===old))select.value=old;
 }
 async function refresh(){
-  state=await api('library');
+  const next=await api('library');
+  if(state&&JSON.stringify(next)===JSON.stringify(state)&&$('#cards').childElementCount)return;
+  state=next;
   options($('#platform'),[['','All platforms'],...Array.from(new Set(state.games.map(g=>g.system))).sort().map(s=>[s,s])]);
   $('#account').textContent='Signed in as '+state.user+(state.defaultPassword?' · Default password in use. Change RETROSTREAM_PASSWORD in Docker settings.':'');
   render();
@@ -68,7 +72,10 @@ function render(){
     const card=document.createElement('article');
     card.innerHTML='<img alt=""><small></small><h2></h2><div class="row"></div>';
     card.children[0].src='/covers/'+g.art+'.png';
-    card.children[1].textContent=g.system;
+    const info=g.metadata||{};
+    card.children[0].classList.toggle('box',g.art.startsWith('box-'));
+    card.children[0].onclick=()=>details(g);
+    card.children[1].textContent=[g.system,info.year,info.genre].filter(Boolean).join(' · ');
     card.children[2].textContent=card.children[2].title=g.title;
     const star=button(g.favorite?'★':'☆',async()=>{await api('change',{id:g.id,favorite:!g.favorite});await refresh()},'star');
     star.setAttribute('aria-label','Favorite '+g.title);
@@ -77,7 +84,7 @@ function render(){
     const play=button(!g.available?'Offline':resume?'▶ Resume':'▶ Play in browser',()=>playGame(g),'gold');
     play.disabled=!g.available||Boolean(state.owner&&!resume);
     if(!g.hidden||resume)card.children[3].append(play);
-    card.children[3].append(button('Edit',()=>details(g)));
+    card.children[3].append(button('Details',()=>details(g)));
     cards.append(card);
   }
 }
@@ -95,6 +102,7 @@ function details(game){
   f.elements.rom.required=!game;
   f.elements.title.required=!!game;
   if(game){
+    showMetadata(game);
     f.elements.title.value=game.title;
     f.elements.hidden.checked=game.hidden;
   }else{
@@ -115,7 +123,7 @@ $('#details').onsubmit=async e=>{
       await api('upload?'+new URLSearchParams({system:f.system.value,name:file.name}),file);
       view=0;$('#search').value=$('#platform').value='';
     }
-    $('dialog').close();await refresh();
+    $('dialog').close();state=null;await refresh();
   }finally{$('#save').disabled=false}
 };
 async function poll(){

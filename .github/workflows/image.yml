@@ -29,6 +29,7 @@ jobs:
             -t retrostream:ci .
       - name: Smoke test runtime without a GPU
         run: |
+          node --check runtime/discover.js
           node --check runtime/app.js
           node --check runtime/player.js
           docker run --rm --network none --user 1000 retrostream:ci bash -ec '
@@ -41,6 +42,7 @@ jobs:
             Xvfb :99 -screen 0 1280x720x24 -nolisten tcp -noreset &
             for i in {1..50}; do xdpyinfo >/dev/null 2>&1 && break; sleep .1; done
             python3 library.py
+            python3 test_imports.py
             python3 -c "from capture import Screen; s=Screen(\":99\",640,480); assert s.image().size==(640,480); s.close()"
             python3 -c "import json,library; assert len(json.loads((library.CONFIG / \"apps.json\").read_text())[\"apps\"]) == 1; assert len(library.games()) == 2"
           '

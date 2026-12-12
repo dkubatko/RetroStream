@@ -124,6 +124,15 @@ async function playGame(g){
     const {run}=await api('start',{id:g.id});
     const s=active={run,audio,abort:new AbortController(),events:[],motion:[],held:new Set(),pad:new Set(),
       pc:['WINDOWS','DOS'].includes(g.system),x:32768,y:32768,last:0};
+    canvas.classList.toggle('pointer',localStorage.getItem('pointer-'+g.id)==='true'||
+      (localStorage.getItem('pointer-'+g.id)===null&&g.nativePointer));
+    const cursor=$('#cursor');
+    function label(){cursor.textContent=canvas.classList.contains('pointer')?'Hide cursor':'Show cursor'}
+    label();
+    cursor.onclick=()=>{
+      localStorage.setItem('pointer-'+g.id,String(canvas.classList.toggle('pointer')));
+      label();canvas.focus();
+    };
     show('player');$('#now').textContent=g.title;$('#sound').textContent='Mute';
     $('#hint').textContent=s.pc?'Click the screen for keyboard and mouse control.':'Arrows to move · Z / X for buttons · Enter to start · Right Shift to select';
     canvas.focus();s.tick=setInterval(()=>flush(s),16);

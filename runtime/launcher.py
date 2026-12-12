@@ -34,7 +34,12 @@ def text(x,y,s,size=22,color=WHITE,width=1100):
 
 @lru_cache(15)
 def art(path,stamp):
-    return pg.transform.scale(pg.image.load(path).convert(),(356,214))
+    image=pg.image.load(path).convert()
+    result=pg.Surface((356,214))
+    result.fill(INK)
+    rect=image.get_rect().fit(result.get_rect())
+    result.blit(pg.transform.smoothscale(image,rect.size),rect)
+    return result
 
 def draw(games,index,mode,query,searching,notice,letter):
     screen.fill(INK)
@@ -54,7 +59,7 @@ def draw(games,index,mode,query,searching,notice,letter):
         except (OSError,pg.error):
             pass
         text(x+14,470,g['title'],23,WHITE,330)
-        text(x+14,510,g['system'],18,MUTE)
+        text(x+14,510,'   ·   '.join(filter(None,[g['system'],g.get('metadata',{}).get('year')])),18,MUTE,282)
         if g['favorite']:
             text(x+307,499,'★',31,GOLD)
     if not games:

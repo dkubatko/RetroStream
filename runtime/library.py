@@ -27,6 +27,15 @@ def entries(root):
         for path in sorted((root/system).glob('*')):
             if path.is_file() and path.suffix.lower()[1:] in extensions.split():
                 yield system.upper(), path.stem, core, str(path)
+    if root==UPLOAD:
+        for ident,(system,title,filename) in read(PORTABLE).items():
+            path=Path(filename)
+            base=Path('/media/library')/ident
+            if path.is_file() and path.resolve().is_relative_to(base) and not base.is_symlink():
+                if system in SYSTEMS:
+                    yield system.upper(),title,SYSTEMS[system][0],str(path)
+                elif system in ('windows','dos'):
+                    yield system.upper(),title,system,str(base),str(path.relative_to(base))
     for system in ('windows', 'dos'):
         for spec in sorted((root/system).glob('*/launch.txt')):
             try:
@@ -49,6 +58,7 @@ import fcntl
 from art import scene
 
 UPLOAD = HOME/'imports'
+PORTABLE = CONFIG/'portable.json'
 META = CONFIG/'library.json'
 LOCK = CONFIG/'library.lock'
 ART = CONFIG/'covers'
@@ -112,6 +122,7 @@ def scan():
                 game=prefs.setdefault(key,dict(id=key,title=title,system=system.upper(),
                     favorite=False,hidden=False,last=0,art=art))
                 game['available']=True
+                game['nativePointer']=args[0]=='demo'
         for key,game in prefs.items():
             game['available']=key in catalog
         save(CONFIG/'catalog.json',catalog)

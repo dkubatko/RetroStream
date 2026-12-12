@@ -47,6 +47,8 @@ from collections import deque
 from PIL import Image, ImageOps
 import library
 import session
+import metadata
+import downloads
 from browser_play import player
 
 USER=os.environ.pop('RETROSTREAM_USER','admin')
@@ -56,7 +58,7 @@ if not USER or not PASSWORD:
 SESSIONS={}
 FAILURES={}
 TTL=60*60*24*7
-STATIC={'/player.js':('player.js','text/javascript'),'/':('control.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript'),
+STATIC={'/discover.js':('discover.js','text/javascript'),'/player.js':('player.js','text/javascript'),'/':('control.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript'),
         '/style.css':('style.css','text/css'),'/winter.png':(library.ART/'cabin.png','image/png')}
 
 def equal(a,b):
@@ -86,6 +88,7 @@ def upload(body,key,system,name):
         with target.open('xb') as f:
             f.write(body)
         library.scan()
+        metadata.WAKE.set()
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
@@ -97,7 +100,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header('Content-Type',mime)
         self.send_header('Cache-Control','no-store')
-        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
+        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' blob: https://images.launchbox-app.com; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Referrer-Policy','no-referrer')
         if cookie is not None:
@@ -201,6 +204,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200,dict(user=USER,games=library.games(),systems=library.SYSTEMS,
                     owner=session.owner(),playing=player.key,own=player.owner==user,
                     defaultPassword=PASSWORD=='admin'))
+            if action in ('/connect','/disconnect','/releases','/grab','/requests','/forget','/install','/check'):
+                return self.respond(200,downloads.action(action,data))
+            if action in ('/catalog','/match'):
+                records=metadata.search(data.get('query',''))
+                if action=='/catalog':
+                    return self.respond(200,dict(items=records))
+                chosen=next((r for r in records if r['slug']==data.get('slug')),None)
+                if not chosen:
+                    raise ValueError('Search again for a fresh match.')
+                metadata.apply(library.read(library.META)[key],chosen)
+                return self.respond(200,{})
             if action=='/pending':
                 return self.respond(200,api())
             if action=='/pair':
@@ -221,7 +235,10 @@ class Handler(BaseHTTPRequestHandler):
                     fields['title']=title
                 library.change(key,**fields)
             elif action=='/scan':
-                return self.respond(200,dict(count=library.scan()))
+                count=library.scan()
+                metadata.WAKE.set()
+                downloads.WAKE.set()
+                return self.respond(200,dict(count=count))
             elif action=='/start':
                 return self.respond(200,dict(run=player.start(key,user)))
             elif action=='/input':
@@ -268,4 +285,6 @@ if __name__=='__main__':
             pass
     server.finish_request=finish
     print('RetroStream library ready on HTTPS 8790',flush=True)
+    for worker in (metadata.worker,downloads.monitor):
+        threading.Thread(target=worker,daemon=True).start()
     server.serve_forever()

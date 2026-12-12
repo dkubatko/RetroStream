@@ -4,10 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RetroStream</title><link rel="stylesheet" href="/style.css">
 <script defer src="/app.js"></script><script defer src="/player.js"></script>
-</head>
+<script defer src="/discover.js"></script></head>
 <body>
 <header><nav><strong><svg viewBox="0 0 32 24" width="36" aria-hidden="true"><path fill="#ffcd73" d="M4 3h24v3h2v14h-6v-3H8v3H2V6h2z"/><path stroke="#12172a" stroke-width="3" d="M9 6v9m-4-4h8m7 1h3m1-4h3"/></svg>RetroStream</strong>
-<div id="links" hidden><button id="home">Library</button><button id="devices">Pair device</button><button id="logout">Sign out</button></div></nav></header>
+<div id="links" hidden><button id="home">Library</button><button id="discover">Discover</button><button id="requests">Requests</button><button id="devices">Pair device</button><button id="settings">Settings</button><button id="logout">Sign out</button></div></nav></header>
 <main>
 <section id="welcome" hidden>
 <img src="/winter.png" alt="A snowy forest and a warm cabin under the moon">
@@ -20,15 +20,38 @@
 <div class="row filters"><input type="search" id="search" placeholder="Search games…" aria-label="Search games"><select id="platform" aria-label="Platform"></select></div>
 <div id="views"><button>All games</button><button>Favorites</button><button>Recent</button><button>Hidden</button></div>
 <p id="busy"></p><div id="cards"></div><p id="account"></p></section>
+<section id="explore" hidden>
+<h1>Discover games</h1>
+<form class="row filters" id="lookup">
+<input type="search" name="query" minlength="2" maxlength="100" placeholder="Search for a game…" aria-label="Game title" required>
+<select name="system" aria-label="Target platform"></select>
+<button class="gold">Search</button></form>
+<div id="sources"><button class="active">Games</button><button>Releases</button></div>
+<p id="resultsNote" role="status"></p><div id="results"></div>
+</section>
+<section id="queue" hidden><div class="row"><h1>Requests</h1><button id="check">Refresh</button><button id="findGame" class="gold">Find games</button></div>
+<p id="status" role="status"></p><div id="jobs"></div></section>
+<section id="connections" hidden><h1>Settings</h1>
+<div class="panel"><h2>Download services</h2><p id="services"></p>
+<form id="connect" autocomplete="off">
+<label>qBittorrent username<input required name="username" autocomplete="off"></label>
+<label>qBittorrent password<input required name="password" type="password" autocomplete="new-password"></label>
+<p>Credentials are saved in RetroStream’s private Docker volume. Only connect on a trusted network. Change the default RetroStream password before sharing access.</p>
+<button class="gold">Test and save</button></form>
+<button id="unlink" hidden>Disconnect qBittorrent</button></div>
+</section>
 <section id="pairing" hidden><small>MOONLIGHT</small><h1>Pair a device</h1>
 <p>Open Moonlight on your Apple TV or computer and select Tower. When a PIN appears, choose your device below.</p>
 <form id="pair" hidden><label>Pending device<select id="pending"></select></label>
 <label>Moonlight PIN<input name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="0000" required></label>
 <button class="gold">Authorize device</button></form><p id="waiting" role="status"></p></section>
-<section id="player" hidden><canvas width="1280" height="720" tabindex="0"></canvas><div class="row"><b id="now"></b><button id="sound">Mute</button><button id="full">Fullscreen</button><button class="gold" id="stop">Exit game</button></div><p id="hint"></p></section>
+<section id="player" hidden><canvas width="1280" height="720" tabindex="0"></canvas><div class="row"><b id="now"></b><button id="cursor">Show cursor</button><button id="sound">Mute</button><button id="full">Fullscreen</button><button class="gold" id="stop">Exit game</button></div><p id="hint"></p></section>
 </main>
 <dialog><form id="details"><div class="row"><h2></h2><button type="button" id="close" aria-label="Close">×</button></div>
-<div id="edit"><label>Title<input name="title" maxlength="80"></label><label>Replace cover<input type="file" name="cover" accept="image/png,image/jpeg,image/webp"></label><label><input type="checkbox" name="hidden"> Hide from library and TV</label></div>
+<div id="edit"><div id="info"></div>
+<details id="catalogEdit"><summary>Find artwork and details</summary>
+<div class="row filters"><input id="matchTitle" aria-label="Search catalog" placeholder="Game title"><button id="match" type="button">Find</button></div>
+<div id="matches"></div></details><label>Title<input name="title" maxlength="80"></label><label>Replace cover<input type="file" name="cover" accept="image/png,image/jpeg,image/webp"></label><label><input type="checkbox" name="hidden"> Hide from library and TV</label></div>
 <div id="import"><label>Console<select name="system"></select></label><label>Single ROM file · up to 64 MB<input type="file" name="rom"></label><p>For Windows, DOS or multi-file games, add the folder to the mounted library and choose Rescan.</p></div>
 <button class="gold" id="save">Save changes</button></form></dialog>
 <output hidden role="status"></output>
