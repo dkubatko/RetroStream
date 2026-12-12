@@ -47,7 +47,7 @@ def entries(root):
                     raise ValueError('invalid game path')
                 if system == 'windows' and path.suffix.lower() != '.exe':
                     raise ValueError('Windows requires an EXE')
-                yield system.upper(), spec.parent.name, system, str(spec.parent), str(path.relative_to(spec.parent))
+                yield system.upper(), spec.parent.name, system, str(spec.parent), str(path.relative_to(spec.parent.resolve()))
             except (ValueError, OSError) as error:
                 print(f'Skipping {spec} ({error})', flush=True)
 

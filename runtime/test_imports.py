@@ -62,7 +62,10 @@ class Imports(unittest.TestCase):
             folder=d.LIBRARY/'windows'/'Fixture'
             self.assertEqual((folder/'launch.txt').read_text().strip(),'Game.exe')
             self.assertTrue(exe.samefile(folder/'Game.exe'))
-            self.assertTrue(any(g[1]=='Fixture' for g in d.library.entries(d.LIBRARY)))
+            alias=self.root/'games'
+            alias.symlink_to(d.LIBRARY,target_is_directory=True)
+            entries=list(d.library.entries(alias))
+            self.assertIn(('WINDOWS','Fixture','windows',str(alias/'windows'/'Fixture'),'Game.exe'),entries)
 
     def test_options(self):
         body,_=d.multipart(b'fixture',d.SAVE+'/'+self.key,14400)
