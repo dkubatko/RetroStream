@@ -19,7 +19,7 @@ import time
 
 ROOT = Path.home()/'.config/sunshine'
 WEB = ROOT/'web'
-WEB.mkdir(mode=0o700,exist_ok=True)
+WEB.mkdir(mode=0o700,parents=True,exist_ok=True)
 LAUNCH = WEB/'invite'
 LOCK = threading.Lock()
 PAGE = Path(__file__).with_name('control.html')
