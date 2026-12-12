@@ -1,0 +1,51 @@
+name: Publish RetroStream
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-retrostream
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build Linux amd64 image
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          docker build --platform linux/amd64 \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t retrostream:ci .
+      - name: Smoke test runtime without a GPU
+        run: |
+          docker run --rm --network none --user 1000 retrostream:ci bash -ec '
+            bash -n start.sh
+            sh -n entry.sh
+            test -s /tmp/tree.nes
+            test -s /opt/ddraw.dll
+            command -v sunshine wine dosbox retroarch
+            python3 -c "import control, hugo, input_bridge, library, native_screen, pad, play"
+            python3 library.py
+            python3 -c "import json,library; assert len(json.loads((library.CONFIG / \"apps.json\").read_text())[\"apps\"]) == 2"
+          '
+      - name: Publish commit and latest tags
+        if: github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag retrostream:ci "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker tag retrostream:ci "$IMAGE:latest"
+          docker push "$IMAGE:latest"

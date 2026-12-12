@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+__pycache__/
+*.pyc
+*.pem
+*.key
+*.log
+*.png
+*.iso
+*.img
+*.torrent
+*.zip
+/games/
+/state/
+/backups/

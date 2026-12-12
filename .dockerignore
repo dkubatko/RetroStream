@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!runtime/
+!runtime/*.py
+!runtime/*.sh
+!runtime/*.html
+!runtime/*.cfg
+!runtime/*.s

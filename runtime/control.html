@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pair a device · RetroStream</title>
+<style>
+* {box-sizing:border-box}
+:root {--ink:#172655;--sky:#2147ac;--blue:#17398f;--shell:#eef1fc;--lemon:#ffda72;--muted:#505c80}
+body{margin:0;background:var(--blue);color:var(--shell);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100svh;display:grid;place-items:center;padding:22px;background-image:radial-gradient(#ffffff13 1px,transparent 1px);background-size:12px 12px}
+main{width:min(calc(100vw - 44px),464px);min-width:0;overflow-wrap:anywhere}
+header,footer{display:flex;align-items:center;justify-content:space-between}
+header{margin:0 4px 19px;gap:16px}
+strong{font-weight:900;letter-spacing:-1px;font-style:italic;font-size:24px}
+small,label,footer{font:700 13px/1.4 ui-monospace,Menlo,monospace}
+small{color:var(--lemon)}
+section{background:var(--shell);color:var(--ink);padding:clamp(22px,6vw,38px);border-radius:18px 18px 42px 18px;box-shadow:0 8px #9eadde,0 14px var(--ink)}
+svg{width:122px;display:block;margin-bottom:22px}
+h1{margin:0;font-size:clamp(30px,6vw,38px);font-weight:800;line-height:1.1;letter-spacing:-1.4px}
+p{color:var(--muted);margin:12px 0 0}
+label{display:block;margin:24px 0 8px}
+input,select,button{color:inherit;font:inherit;width:100%;border-radius:9px}
+select{padding:9px;background:white;border:1px solid var(--muted)}
+input{font:700 38px/1.5 ui-monospace,Menlo,monospace;text-align:center;letter-spacing:.6em;text-indent:.6em;background:var(--ink);color:var(--lemon);padding:8px 0;border:none;caret-color:white}
+button{margin-top:20px;background:var(--lemon);box-shadow:0 4px #c69536;padding:14px;border:0;font-weight:800;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+button:active:enabled{transform:translateY(3px);box-shadow:none}
+:focus-visible{outline:3px solid var(--sky);outline-offset:4px}
+footer{margin:32px 4px 0;font-weight:500}
+#status{font-size:15px}
+#status:empty{display:none}
+</style>
+<main>
+<header><strong>RetroStream</strong><small>TOWER</small></header>
+<section>
+<svg viewBox="0 0 122 56" aria-hidden="true" fill="#172655" shape-rendering="crispEdges">
+<path d="M4 4h48v4h4v34h-4v4H36v4h8v4H12v-4h8v-4H4v-4H0V8h4z"/>
+<path fill="#2147ac" d="M6 10h44v29H6z"/>
+<path fill="#ffda72" d="M14 21h5v5h-5zm12 0h5v5h-5zm12 0h5v5h-5z"/>
+<path d="M65 23h5v5h-5zm10 0h5v5h-5zM91 3h25v4h4v44h-4v4H91v-4h-4V7h4z"/>
+<path fill="#eef1fc" d="M92 9h23v33H92z"/>
+<path fill="#ffda72" d="M101 46h5v5h-5z"/>
+<path fill="#2147ac" d="M96 25h4v4h-4zm4 4h4v4h-4zm4-4h4v4h-4zm4-4h4v4h-4z"/>
+</svg>
+<h1>Pair a device</h1>
+<p id="info">Connecting to Tower…</p>
+<form hidden>
+<label for="device">Device requesting access</label><select id="device"></select>
+<label for="pin">Moonlight PIN</label>
+<input id="pin" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="····" required>
+<button disabled>Pair with Tower</button>
+</form>
+<p role="status" id="status"></p>
+</section>
+<footer><span>Moonlight pairing</span><span>RetroStream</span></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),form=$('form'),device=$('#device'),pin=$('#pin'),button=$('button'),info=$('#info'),statusLine=$('#status');
+const token=location.hash.slice(1);
+history.replaceState(null,'','/');
+let timer, busy=false, last='';
+async function request(path,data={}){
+ const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ if(!res.ok)throw res.status;
+ return res.json()
+}
+function error(code){
+ if(code===401){
+  clearInterval(timer);form.hidden=true;
+  info.textContent='Run “Open RetroStream.command” on your Mac to authorize this browser for 30 days.';
+ }else statusLine.textContent=code===409?'The request expired. Select Tower again in Moonlight.':'Could not reach Sunshine. Retrying…';
+}
+async function poll(){
+ if(busy)return;
+ try{
+ const {pairings}=await request('/pending');
+ if(busy)return;
+ const key=JSON.stringify(pairings);
+ if(key===last)return;
+ last=key;form.hidden=!pairings.length;
+ if(!pairings.length){info.textContent='Select RetroStream in Moonlight to start pairing. This page will show the request automatically.';return}
+ info.textContent='Check the device below, then enter the four digits shown in Moonlight.';
+ device.replaceChildren(...pairings.map(p=>new Option((p.name||'Moonlight')+' · '+p.address,p.id)));
+ pin.value='';button.disabled=true;statusLine.textContent='';pin.focus()
+ }catch(e){error(e)}
+}
+pin.oninput=()=>{pin.value=pin.value.replace(/[^0-9]/g,'');button.disabled=pin.value.length!==4};
+device.onchange=()=>{pin.value='';pin.oninput()};
+form.onsubmit=async e=>{
+ e.preventDefault();busy=true;button.disabled=true;
+ try{await request('/pair',{id:device.value,pin:pin.value});statusLine.textContent='PIN accepted. Check Moonlight to finish pairing.';form.hidden=true}
+ catch(e){error(e)}
+ finally{busy=false;last='';pin.value='';poll()}
+};
+(async()=>{if(token){try{await request('/unlock',{token})}catch(e){error(e);return}}
+timer=setInterval(poll,3000);poll()})();
+</script>
+</html>
