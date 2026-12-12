@@ -20,6 +20,15 @@ SYSTEMS = {
     'pce': ('mednafen_pce_fast', 'pce cue'),
 }
 
+def core_path(name):
+    filename=name+'_libretro.so'
+    packaged=Path('/usr/lib/x86_64-linux-gnu/libretro')/filename
+    return packaged if packaged.is_file() else HOME/'.config/retroarch/cores'/filename
+
+for platform,core,types in [('psp','ppsspp','iso cso pbp'),('n64','mupen64plus_next','n64 z64 v64')]:
+    if core_path(core).is_file():
+        SYSTEMS[platform]=(core,types)
+
 def entries(root):
     yield 'NES', 'Christmas Tree', 'nestopia', '/tmp/tree.nes'
     yield 'Windows', 'Minesweeper', 'demo', 'winemine'

@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from library import HOME, CONFIG
+from library import HOME, CONFIG, core_path
 
 HERE = Path(__file__).parent
 
@@ -83,7 +83,7 @@ def main(key):
 def start(kind,args,key):
     if kind in ('windows','demo','dos'):
         return run_pc(key,kind,*args)
-    core = Path('/usr/lib/x86_64-linux-gnu/libretro')/f'{kind}_libretro.so'
+    core = core_path(kind)
     if not core.exists():
         raise FileNotFoundError(core)
     return subprocess.call(['retroarch','-f','-L', str(core),args[0]])

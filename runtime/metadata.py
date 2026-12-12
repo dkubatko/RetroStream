@@ -17,7 +17,7 @@ PLATFORMS={
     'NES':'Nintendo Entertainment System','SNES':'Super Nintendo Entertainment System',
     'GENESIS':'Sega Genesis','SMS':'Sega Master System','GG':'Sega Game Gear',
     'GB':'Nintendo Game Boy','GBC':'Nintendo Game Boy Color','GBA':'Nintendo Game Boy Advance',
-    'NDS':'Nintendo DS','PS1':'Sony Playstation','PCE':'NEC TurboGrafx-16',
+    'N64':'Nintendo 64','PSP':'Sony PSP','NDS':'Nintendo DS','PS1':'Sony Playstation','PCE':'NEC TurboGrafx-16',
     'WINDOWS':'Windows','DOS':'MS-DOS'}
 UA='RetroStream/1.0 (+https://github.com/dkubatko/RetroStream)'
 WAKE=threading.Event()
@@ -72,7 +72,7 @@ def lookup(query,hour):
 def search(query):
     if not isinstance(query,str) or not 2<=len(query.strip())<=110 or not query.isprintable():
         raise ValueError('Enter a game title of 2–110 characters.')
-    q=query_for(query.strip())
+    q=query_for(query.strip()).replace(' - ',': ')
     result=lookup(q,int(time.time()/3600))
     return sorted(result,key=lambda r:normalize(r['title'])!=normalize(q))
 

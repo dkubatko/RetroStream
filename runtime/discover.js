@@ -1,6 +1,6 @@
 'use strict';
-const lookup=$('#lookup'),systems=['windows','dos','nes','snes','genesis','sms','gg','gb','gbc','gba','nds','ps1','pce'];
-const aliases=['Windows','DOS','NES','SNES','Genesis','Master System','Game Gear','Game Boy','Game Boy Color','Game Boy Advance','Nintendo DS','PlayStation','TurboGrafx-16'];
+const lookup=$('#lookup'),systems=['windows','dos','nes','snes','genesis','sms','gg','gb','gbc','gba','nds','ps1','pce','n64','psp'];
+const aliases=['Windows','DOS','NES','SNES','Genesis','Master System','Game Gear','Game Boy','Game Boy Color','Game Boy Advance','Nintendo DS','PlayStation','TurboGrafx-16','Nintendo 64','PSP'];
 options(lookup.elements.system,systems.map((s,i)=>[s,aliases[i]]));
 const sourceButtons=[...$('#sources').children];
 let releaseMode=false,sequence=0;
@@ -68,14 +68,15 @@ function source(release){
   lookup.elements.system.hidden=!release;
 }
 function explore(){
+  options(lookup.elements.system,systems.flatMap((s,i)=>i<2||state.systems[s]?[[s,aliases[i]]]:[]));
   show('explore');source(false);lookup.elements.query.focus();
 }
 $('#discover').onclick=$('#findGame').onclick=explore;
 sourceButtons.forEach((b,i)=>b.onclick=()=>{source(!!i);if(lookup.elements.query.value.trim().length>=2)lookup.requestSubmit()});
 function autoPlatform(platform){
   const p=platform.toLowerCase();
-  const words=['windows','dos','nintendo entertainment system','super nintendo','genesis','master system','game gear','game boy','game boy color','game boy advance','nintendo ds','playstation','turbografx-16'];
-  const indices=[3,8,9,0,1,2,4,5,6,7,10,11,12];
+  const words=['windows','dos','nintendo entertainment system','super nintendo','genesis','master system','game gear','game boy','game boy color','game boy advance','nintendo ds','playstation','turbografx-16','nintendo 64','psp'];
+  const indices=[3,8,9,0,1,2,4,5,6,7,10,11,12,13,14];
   return systems[indices.find(i=>p.includes(words[i]))];
 }
 function jobDays(minutes){return minutes===1440?'24 hours':'10 days'}

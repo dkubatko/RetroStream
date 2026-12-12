@@ -37,6 +37,10 @@ Use `./import-game nes "/path/to/Game.nes"` from this directory on the Mac, then
 
 For a trusted portable 32-bit Windows game, put the relative path of its EXE in a UTF-8 file called `launch.txt` beside the game files. Run `./import-game windows "/path/to/Game Folder"`. For DOS use `dos` and a DOS-compatible filename. These defaults target older titles. Installers, disc checks and custom controls can need individual setup.
 
+### Optional RetroArch cores
+
+RetroStream detects additional cores in `.config/retroarch/cores` under its appdata directory. Place the Linux amd64 [Libretro builds](https://buildbot.libretro.com/nightly/linux/x86_64/latest/) of `mupen64plus_next_libretro.so` and `ppsspp_libretro.so` there to enable Nintendo 64 and PSP respectively. Extract [PPSSPP system assets](https://buildbot.libretro.com/assets/system/PPSSPP.zip) under `bios` so the assets live in `bios/PPSSPP`. Restart RetroStream after installing cores. Full-size PSP images can be imported via the share or download queue. The browser upload limit remains 64 MB.
+
 ## Maintenance
 
 Use `./tower-ssh docker stop retrostream` and `./tower-ssh docker start retrostream` to pause and resume the service. Keep the appdata and games folders intact. Games share a user account and the container has access to virtual input devices. Only import trusted games.
