@@ -134,4 +134,4 @@ $('#pair').onsubmit=async e=>{
   await api('pair',{id,pin:e.target.elements.pin.value});
   e.target.reset();notify('Device paired. Open RetroStream in Moonlight.');await poll();
 };
-home().catch(e=>{if($('#welcome').hidden)notify(e.message)});
+home().catch(e=>{if($('#welcome').hidden){show('welcome');notify(e.message)}});

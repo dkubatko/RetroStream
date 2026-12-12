@@ -164,7 +164,12 @@ class Handler(BaseHTTPRequestHandler):
             action=url.path
             user=self.identity()
             if not user and action!='/login':
-                self.close_connection=True
+                # Separate TLS records can leave a small POST body unread and
+                # cause a TCP reset before the client receives the 401.
+                if 0<size<=16384:
+                    self.rfile.read(size)
+                else:
+                    self.close_connection=True
                 return self.respond(401,{})
             if action=='/upload':
                 opts=parse_qs(url.query)
