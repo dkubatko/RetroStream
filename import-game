@@ -12,4 +12,4 @@ case "$name" in .|..|/|-*) exit 1;; esac
 if [ -n "$(find "$2" -type l -print -quit)" ]; then echo 'Symlinks are unsupported'; exit 1; fi
 COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$(dirname "$2")" "./$name" |
 ./tower-ssh "docker run --rm -i --network none -v retrostream_games:/games \$(docker inspect retrostream --format '{{.Image}}') sh -ec 'mkdir -p /games/$1; tar --no-same-owner --keep-old-files -xf - -C /games/$1'"
-echo 'When everyone is done playing, use Refresh Games.command.'
+echo 'Choose Rescan in the RetroStream web library.'

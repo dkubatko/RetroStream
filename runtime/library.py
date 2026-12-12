@@ -1,4 +1,4 @@
-"""Generate Moonlight tiles. Only opaque IDs are passed through Sunshine's shell."""
+"""Build the shared catalog and publish one Moonlight launcher."""
 import hashlib
 import json
 from pathlib import Path
@@ -42,37 +42,92 @@ def entries(root):
             except (ValueError, OSError) as error:
                 print(f'Skipping {spec} ({error})', flush=True)
 
-def cover(system, title, dest):
-    image = Image.new('RGB', (600, 800), '#102238')
-    draw = ImageDraw.Draw(image)
-    accent = '#64dcaa' if system.lower() in ('windows','dos') else '#ff805d'
-    def font(size):
-        return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', size)
-    draw.rectangle((40, 48, 560, 58), fill=accent)
-    draw.text((40, 85), system.upper(), font=font(36), fill=accent)
-    for size in range(72, 17, -2):
-        face, lines = font(size), ['']
-        for word in title.split():
-            test = (lines[-1] + ' ' + word).strip()
-            if face.getlength(test) <= 515:
-                lines[-1] = test
-            else:
-                lines.append(word)
-        if max(map(face.getlength, lines)) <= 515 and len(lines)*size*1.25 < 430:
-            break
-    draw.multiline_text((40, 635), '\n'.join(lines), anchor='ld', font=face, spacing=8)
-    draw.text((40, 705), 'RETROSTREAM', font=font(26), fill=accent)
-    image.save(dest)
+from contextlib import contextmanager
+import fcntl
 
-if __name__ == '__main__':
-    apps, catalog = [], {}
-    for system, title, *args in entries(Path('/games')):
-        key = hashlib.sha256(json.dumps(args).encode()).hexdigest()[:20]
-        catalog[key] = args
-        art = CONFIG/f'{key}.png'
-        cover(system, title, art)
-        apps.append({'name': f'{title} ({system})', 'image-path': str(art),
-                     'cmd': f'python3 /opt/retro/play.py {key}', 'auto-detach': False})
-    (CONFIG/'apps.json').write_text(json.dumps({'env': {}, 'apps':apps}, ensure_ascii=False))
-    (CONFIG/'catalog.json').write_text(json.dumps(catalog))
-    print(f'{len(apps)} games indexed', flush=True)
+
+from art import scene
+
+UPLOAD = HOME/'imports'
+META = CONFIG/'library.json'
+LOCK = CONFIG/'library.lock'
+ART = CONFIG/'covers'
+
+@contextmanager
+def locked():
+    CONFIG.mkdir(parents=True,exist_ok=True)
+    with LOCK.open('a') as handle:
+        fcntl.flock(handle,fcntl.LOCK_EX)
+        yield
+
+def save(path,data):
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(data,ensure_ascii=False))
+    tmp.replace(path)
+
+def read(path):
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+def games():
+    return list(read(META).values())
+
+def change(key,**fields):
+    with locked():
+        data=read(META)
+        if key not in data:
+            raise ValueError('Game not found')
+        data[key].update(fields)
+        save(META,data)
+
+def cover_path(game):
+    return ART/(game['art']+'.png')
+
+def scan():
+    with locked():
+        ART.mkdir(exist_ok=True)
+        for name in ('cabin','tree','flag'):
+            scene(name).save(ART/(name+'.png'))
+        prefs=read(META)
+        catalog={}
+        for root in (Path('/games'),UPLOAD):
+            for system,title,*args in entries(root):
+                key=hashlib.sha256(json.dumps(args).encode()).hexdigest()[:20]
+                catalog[key]=args
+                if args[0]=='nestopia' and args[1]=='/tmp/tree.nes':
+                    art='tree'
+                elif args[0]=='demo':
+                    art='flag'
+                elif args[0]=='windows' and args[2].lower()=='jul99.exe':
+                    art='cabin'
+                else:
+                    art=key
+                    if not (ART/(key+'.png')).exists():
+                        tile=Image.new('RGB',(960,576),'#182949')
+                        pen=ImageDraw.Draw(tile)
+                        for i in range(16):
+                            pen.rectangle((0,i*36,960,i*36+17),'#1f365a')
+                        pen.text((480,288),system,anchor='mm',fill='#f4cc75',
+                                 font=ImageFont.truetype('DejaVuSans-Bold.ttf',114))
+                        tile.save(ART/(key+'.png'))
+                game=prefs.setdefault(key,dict(id=key,title=title,system=system.upper(),
+                    favorite=False,hidden=False,last=0,art=art))
+                game['available']=True
+        for key,game in prefs.items():
+            game['available']=key in catalog
+        save(CONFIG/'catalog.json',catalog)
+        save(META,prefs)
+        return len(catalog)
+
+if __name__=='__main__':
+    count=scan()
+    tile=Image.new('RGB',(600,800),'#11162a')
+    tile.paste(scene('cabin').crop((180,0,780,576)),(0,0))
+    draw=ImageDraw.Draw(tile)
+    for y,line,size,color in [(646,'RetroStream',68,'#fff4dc'),(730,'G A M E   L I B R A R Y',26,'#ffd36d')]:
+        draw.text((300,y),line,font=ImageFont.truetype('DejaVuSans-Bold.ttf',size),anchor='mm',fill=color)
+    path=CONFIG/'launcher.png'
+    tile.save(path)
+    save(CONFIG/'apps.json',{'env':{},'apps':[{
+        'name':'RetroStream','image-path':str(path),
+        'cmd':'python3 /opt/retro/launcher.py','auto-detach':False}]})
+    print(f'{count} games indexed',flush=True)

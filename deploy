@@ -19,6 +19,10 @@ image=ghcr.io/dkubatko/retrostream:$revision
       echo 'Quit the active game in Moonlight before deploying.' >&2
       exit 1
     fi
+    # Carry over credentials edited in the running container configuration.
+    current_env=\$(docker inspect retrostream --format '{{range .Config.Env}}{{println .}}{{end}}')
+    export RETROSTREAM_USER=\$(printf '%s\\n' \"\$current_env\" | sed -n 's/^RETROSTREAM_USER=//p')
+    export RETROSTREAM_PASSWORD=\$(printf '%s\\n' \"\$current_env\" | sed -n 's/^RETROSTREAM_PASSWORD=//p')
     docker tag \"\$(docker inspect retrostream --format '{{.Image}}')\" retrostream:previous
   fi
   TOWER_IP=$TOWER_IP RETROSTREAM_TAG=$revision docker compose --project-name retrostream -f - up -d --no-build --pull never retrostream" < compose.yaml

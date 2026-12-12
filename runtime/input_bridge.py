@@ -106,7 +106,11 @@ def receive(native):
     with socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM) as sock:
         sock.bind(ADDRESS)
         while True:
-            target.event(*PACKET.unpack(sock.recv(PACKET.size)))
+            packet=PACKET.unpack(sock.recv(PACKET.size))
+            if packet == (E.EV_KEY,E.KEY_F10,1) and os.getenv("RETRO_TV_GAME"):
+                open("/tmp/runtime/return-to-library","w").close()
+            else:
+                target.event(*packet)
 
 if __name__ == '__main__':
     if sys.argv[1] == 'relay':

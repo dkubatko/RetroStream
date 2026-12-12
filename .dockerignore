@@ -4,5 +4,7 @@
 !runtime/*.py
 !runtime/*.sh
 !runtime/*.html
+!runtime/*.js
+!runtime/*.css
 !runtime/*.cfg
 !runtime/*.s

@@ -11,6 +11,8 @@ services:
     shm_size: 128m
     environment:
       TOWER_IP: ${TOWER_IP:?Set TOWER_IP in .env}
+      RETROSTREAM_USER: ${RETROSTREAM_USER:-admin}
+      RETROSTREAM_PASSWORD: ${RETROSTREAM_PASSWORD:-admin}
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
     group_add: ["71"]
@@ -25,7 +27,7 @@ services:
       - state:/home/ubuntu
       - games:/games:ro
     ports:
-      - 8790:8790/tcp
+      - ${TOWER_IP:?Set TOWER_IP in .env}:8790:8790/tcp
       - ${TOWER_IP:?Set TOWER_IP in .env}:47984:47984/tcp
       - ${TOWER_IP:?Set TOWER_IP in .env}:47989:47989/tcp
       - ${TOWER_IP:?Set TOWER_IP in .env}:48010:48010/tcp

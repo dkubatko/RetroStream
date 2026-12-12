@@ -10,37 +10,30 @@ The image targets Linux amd64 with an NVIDIA GPU, NVIDIA Container Toolkit and D
 2. Push changes to `main`. [GitHub Actions](https://github.com/dkubatko/RetroStream/actions/workflows/image.yml) builds and tests the image, then publishes `ghcr.io/dkubatko/retrostream` with the full commit SHA and `latest` tags.
 3. Run `./deploy` after the build passes. It pulls the current commit’s image, checks its revision and updates the RetroStream Compose project. The deployment uses the existing named volumes. No source checkout or build runs on the server. To roll back, use `./deploy <previous-commit>` with a previously published revision and compatible Compose file.
 
-The optional `./build` command builds a development image on your local Docker engine. The service publishes TCP 8790 for browser pairing. Streaming ports bind to the LAN IP. Use a trusted network and keep the ports off the public internet.
+The optional `./build` command builds a development image on your local Docker engine. The service publishes HTTPS on TCP 8790 for the library, browser player and pairing. Streaming ports bind to the LAN IP. Use a trusted network and keep the ports off the public internet.
 
-## Play
+## Web library and browser play
 
-1. Pair the Xbox controller in Apple TV Settings → Remotes and Devices → Bluetooth.
-2. Install [Moonlight](https://apps.apple.com/us/app/moonlight-game-streaming/id1000551566). Manually add the server LAN IP on the home network.
-3. Open **Pair Apple TV.command** on this Mac and enter Moonlight’s PIN. The Mac needs SSH access to Tower. Select 720p, 60 fps, SDR for the first test.
-4. Choose **Christmas Tree**. Move the tree with the D-pad and press the two face buttons for sound. Choose Quit Game in Moonlight before switching games.
-5. In **Кузя Новый год**, let the intro finish. Move the pointer with the left stick. A clicks and B right-clicks. The D-pad sends arrows, Menu sends Enter and View sends Escape. The village changes with the date. Minesweeper is a separate Windows mouse test.
+Visit **https://tower.local:8790/** or use the LAN IPv4 address on port 8790. The certificate is self-signed. Check its fingerprint with the server administrator before trusting it. The default login is `admin` / `admin`. Change `RETROSTREAM_USER` and `RETROSTREAM_PASSWORD` in the container configuration. The Mac deployment helper preserves these variables from the existing container. Keep the service on a trusted LAN. Sessions expire after seven days or a container restart.
 
-## Exit or change games
+Sign in to search, edit titles and covers, mark favorites, hide or restore games, upload a single console ROM, or rescan the mounted library. Hidden games and their saves stay on disk. Choose **Play in browser** and click the picture for keyboard input. Use the arrow keys, Z, X, Enter and right Shift for the NES demo. PC games accept mouse and keyboard. Standard browser gamepads map to keyboard and mouse controls. Save first, leave fullscreen with Escape and select **Exit game**. A disconnected browser can resume in the same login for about 90 seconds.
 
-Save first. Press Play/Pause on the Apple TV remote, double-tap Back/Menu, or press LB + RB + View + Menu together on the Xbox controller. This returns to the library and leaves the game running. Select its tile and choose **Quit App**. Selecting another game offers **Quit Running App and Start**.
+The experimental browser player uses HTTPS for JPEG frames at up to 30 fps, stereo PCM audio and input. It uses more LAN bandwidth than the hardware-encoded Moonlight stream. Both players use the same display, one at a time.
 
-## Mac and input
+## Apple TV and Mac
 
-On the same LAN, install [Moonlight for Mac](https://github.com/moonlight-stream/moonlight-qt/releases/latest). Add `Tower.local` or the server LAN IP, then run **Pair Mac.command** on this Mac. Pair one client at a time. Use a gamepad or the Mac keyboard and mouse. Sunshine passes the virtual keyboard and mice to the active game. The Xbox controller remains available. The stream is LAN-only. There is no browser player.
+1. Connect the controller in Apple TV Settings → Remotes and Devices → Bluetooth. Install [Moonlight for Apple TV](https://apps.apple.com/us/app/moonlight-game-streaming/id1000551566) or [Moonlight for Mac](https://github.com/moonlight-stream/moonlight-qt/releases/latest).
+2. Add the LAN address in Moonlight. In the web library select **Pair device**, verify the requesting device and enter the four digits shown by Moonlight. Already paired devices can skip this step.
+3. Open the **RetroStream** tile. Use the D-pad to browse, A to launch, X to search, Y to favorite and the bumpers to switch views. On a keyboard use arrows, Enter, slash, F and Page Up/Down.
+4. Save before leaving a game. Click both thumbsticks together or press F10 to return to the launcher. B or Escape clears filters, then exits the launcher. If you disconnect with a game running, choose **Quit App** in Moonlight to release the display.
 
-Кузя runs in a 640×480 window at the origin of its own virtual desktop. Only that window is enlarged to 960×720 inside the 720p stream. Pointer coordinates stay in the original window.
-
-## Browser pairing
-
-Open **Open RetroStream.command** on this Mac to authorize the default browser. It checks Tower’s local certificate over SSH and opens the first working address among `tower`, `tower.local` and the server LAN IP on port 8790. The certificate is self-signed. The helper prints the SHA-256 fingerprint for comparison. Bookmark the address that opens. Authorization lasts 30 days for that browser and hostname. The one-use link expires after five minutes.
-
-Select the server in Moonlight. Check the pending device name and address in the browser and enter the four-digit PIN. The page only handles pairing. The Sunshine administrator API remains internal.
+Christmas Tree tests movement and sound. In Кузя Новый год, let the intro finish. Move the pointer with the left stick. A clicks and B right-clicks. The D-pad sends arrows, Menu sends Enter and View sends Escape. The game runs on its own desktop and the 640×480 game area scales to 960×720 centered in the stream.
 
 ## Library
 
-The Docker volume `retrostream_games` holds the library. The service mounts it read-only. `retrostream_state` holds pairing credentials, saves, BIOS files, and writable PC installations. A PC folder gets copied on first launch. Keep both volumes when updating. There is no automatic backup in this project.
+The Docker volume `retrostream_games` holds the library. The service mounts it read-only. `retrostream_state` holds web imports, catalog metadata, pairing credentials, saves, BIOS files, and writable PC installations. A PC folder gets copied on first launch. Keep both volumes when updating. There is no automatic backup in this project.
 
-Use `./import-game nes "/path/to/Game.nes"` from this directory on the Mac, then open **Refresh Games.command** when idle. Refresh interrupts an active session. Supported folder names and extensions are in [library.py](runtime/library.py). CD games need all referenced tracks, and some systems require BIOS files under `/home/ubuntu/bios` in the state volume.
+Use `./import-game nes "/path/to/Game.nes"` from this directory on the Mac, then choose **Rescan** in the web library. Supported folder names and extensions are in [library.py](runtime/library.py). CD games need all referenced tracks, and some systems require BIOS files under `/home/ubuntu/bios` in the state volume.
 
 For a trusted portable 32-bit Windows game, put the relative path of its EXE in a UTF-8 file called `launch.txt` beside the game files. Run `./import-game windows "/path/to/Game Folder"`. For DOS use `dos` and a DOS-compatible filename. These defaults target older titles. Installers, disc checks and custom controls can need individual setup.
 
