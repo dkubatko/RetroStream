@@ -11,6 +11,7 @@ RUN curl -fsSL --retry 3 https://github.com/FunkyFr3sh/cnc-ddraw/releases/downlo
     echo '0b13ab89a64c9918189b1dadd449ef6ed3cb3b7b19cabd96d8adbd95505bb908  /tmp/dd.zip' | sha256sum -c - && \
     python3 -c "import zipfile; zipfile.ZipFile('/tmp/dd.zip').extract('ddraw.dll','/opt')" && rm /tmp/dd.zip
 ENV HOME=/home/ubuntu DISPLAY=:99 XDG_RUNTIME_DIR=/tmp/runtime LANG=C.UTF-8 SDL_AUDIODRIVER=pulseaudio
+RUN ln -s /data/games /games
 USER ubuntu
 WORKDIR /opt/retro
 COPY runtime/ ./

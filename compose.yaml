@@ -26,13 +26,24 @@ services:
     volumes:
       - /dev/input:/dev/input:ro
       - /run/udev/data:/run/udev/data:ro
-      - state:/home/ubuntu
-      - games:/games:ro
       - type: bind
-        source: /mnt/user/media/downloads/complete/games/RetroStream
-        target: /media
+        source: /mnt/user/appdata/retrostream
+        target: /home/ubuntu
         bind:
           create_host_path: false
+      - type: bind
+        source: /mnt/user/media
+        target: /data
+        bind:
+          create_host_path: false
+    # Keep the shared filesystem for hardlinks, mask unrelated media trees.
+    tmpfs:
+      - /data/movies:ro,noexec,nosuid,size=4k
+      - /data/tv:ro,noexec,nosuid,size=4k
+      - /data/downloads/complete/manual:ro,noexec,nosuid,size=4k
+      - /data/downloads/complete/prowlarr:ro,noexec,nosuid,size=4k
+      - /data/downloads/complete/radarr:ro,noexec,nosuid,size=4k
+      - /data/downloads/complete/sonarr:ro,noexec,nosuid,size=4k
     ports:
       - 8790:8790/tcp
       - ${TOWER_IP:?Set TOWER_IP in .env}:47984:47984/tcp
@@ -43,6 +54,3 @@ services:
       - ${TOWER_IP:?Set TOWER_IP in .env}:48010:48010/udp
     logging:
       options: {max-size: "5m", max-file: "2"}
-volumes:
-  state:
-  games:

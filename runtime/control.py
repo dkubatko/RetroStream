@@ -80,10 +80,10 @@ def upload(body,key,system,name):
             Path(name).suffix.lower()[1:] not in library.SYSTEMS[system][1].split() or
             name.lower().endswith(('.cue','.m3u'))):
             raise ValueError('Choose a supported single-file ROM for that console.')
-        folder=library.UPLOAD/system
+        folder=library.GAMES/system
         folder.mkdir(parents=True,exist_ok=True)
         target=folder/name
-        if target.exists() or (Path('/games')/system/name).exists():
+        if target.exists():
             raise ValueError('That file already exists.')
         with target.open('xb') as f:
             f.write(body)

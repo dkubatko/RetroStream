@@ -21,10 +21,10 @@ HOST='http://'+os.environ.get('TOWER_IP','127.0.0.1')
 PROWLARR=HOST+':9696'
 QBIT=HOST+':8080'
 API_KEY=os.environ.pop('PROWLARR_API_KEY','')
-ROOT=Path('/media/incoming')
-LIBRARY=Path('/media/library')
+LIBRARY=Path('/data/games')
 CATEGORY='/data/downloads/complete/games'
-SAVE=CATEGORY+'/RetroStream/incoming'
+SAVE=CATEGORY
+ROOT=Path(SAVE)
 LONG_SEED=set(os.environ.get('LONG_SEED_INDEXERS','').split(','))
 LOGIN=library.CONFIG/'downloads-login.json'
 QUEUE=library.CONFIG/'requests.json'
@@ -241,12 +241,17 @@ def install(job,choice):
     name,member=choice
     source=ROOT/job['id']
     system=job['system']
-    final=LIBRARY/job['id']
-    if final.exists():
-        raise ValueError('This request already has a library directory.')
     pc=system in ('windows','dos')
-    if not pc and (Path('/games')/system/Path(member or name).name).exists():
-        raise ValueError('Already present in the original library.')
+    title=re.sub(r'[/\\:*?"<>|]', '-',job['query']).strip(' .')[:100] if pc else Path(member or name).name
+    if not title or title.startswith(('.','-')) or not title.isprintable():
+        raise ValueError('Invalid game name.')
+    folder=LIBRARY/system
+    folder.mkdir(parents=True,exist_ok=True)
+    if folder.is_symlink():
+        raise ValueError('Invalid platform folder.')
+    final=folder/title
+    if final.exists() or final.is_symlink():
+        raise ValueError('This game is already in the library.')
     with tempfile.TemporaryDirectory(dir=LIBRARY) as tmp:
         stage=Path(tmp)/'game'
         stage.mkdir()
@@ -276,15 +281,19 @@ def install(job,choice):
                 mode=import_file(source/name,stage/entry)
         if not (stage/entry).is_file() or not (stage/entry).stat().st_size:
             raise ValueError('Missing game file.')
-        stage.rename(final)
-    title=job['query'] if pc else Path(entry).stem
-    with library.locked():
-        specs=library.read(library.PORTABLE)
-        specs[job['id']]=[system,title,str(final/entry)]
-        library.save(library.PORTABLE,specs)
+        if pc:
+            if not name.isprintable():
+                raise ValueError('Invalid executable path.')
+            spec=stage/'launch.txt'
+            if spec.exists():
+                raise ValueError('The release already has a launch file. Review manually.')
+            spec.write_text(name+'\n',encoding='utf8')
+            stage.rename(final)
+        else:
+            os.link(stage/entry,final)
     library.scan()
     metadata.WAKE.set()
-    job.update(status='Imported',files=[],choices=[],method=mode,entry=entry,
+    job.update(status='Imported',files=[],choices=[],method=mode,entry=entry,libraryName=title,
                cleanup='Waiting for seeding',verified=True)
 
 def owns(job,row):
@@ -301,7 +310,11 @@ def cleanup(job,row):
         return
     if row.get('ratio',0)<1 and row.get('seeding_time',0)<job['minutes']*60:
         return
-    base=LIBRARY/job['id']
+    base=LIBRARY/job['system']
+    if job['system'] in ('windows','dos'):
+        base=base/job['libraryName']
+        if not (base/'launch.txt').is_file():
+            return
     path=base/job['entry']
     if base.is_symlink() or path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(base):
         return

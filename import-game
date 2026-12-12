@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copy just the selected file or PC directory to the private games volume.
+# Copy just the selected file or PC directory to the games library.
 set -eu
 if [ "$#" != 2 ]; then echo 'Usage: ./import-game SYSTEM PATH' >&2; exit 1; fi
 case "$1" in
@@ -11,5 +11,5 @@ name=$(basename "$2")
 case "$name" in .|..|/|-*) exit 1;; esac
 if [ -n "$(find "$2" -type l -print -quit)" ]; then echo 'Symlinks are unsupported'; exit 1; fi
 COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$(dirname "$2")" "./$name" |
-./tower-ssh "docker run --rm -i --network none -v retrostream_games:/games \$(docker inspect retrostream --format '{{.Image}}') sh -ec 'mkdir -p /games/$1; tar --no-same-owner --keep-old-files -xf - -C /games/$1'"
+./tower-ssh "docker exec -i -u 1000 retrostream sh -ec 'mkdir -p /games/$1; tar --no-same-owner --keep-old-files -xf - -C /games/$1'"
 echo 'Choose Rescan in the RetroStream web library.'

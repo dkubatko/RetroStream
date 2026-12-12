@@ -23,7 +23,7 @@ class Imports(unittest.TestCase):
             scoped.start()
             self.addCleanup(scoped.stop)
         self.src=d.ROOT/self.key/'Demo.nes'
-        self.dst=d.LIBRARY/self.key/'Demo.nes'
+        self.dst=d.LIBRARY/'nes'/'Demo.nes'
         self.src.write_bytes(b'fixture')
         d.import_file(self.src,self.dst)
 
@@ -48,6 +48,21 @@ class Imports(unittest.TestCase):
         with patch.object(d.qb,'request') as api:
             d.cleanup(self.job,dict(self.row,ratio=2))
             api.assert_not_called()
+
+    def test_imports_use_normal_platform_paths(self):
+        self.dst.unlink()
+        job=dict(self.job,status='Ready to import',query='Fixture')
+        with patch.object(d.library,'scan'),patch.object(d.metadata,'WAKE'):
+            d.install(job,('Demo.nes',''))
+            self.assertTrue(self.src.samefile(self.dst))
+            pc=dict(job,system='windows',status='Ready to import')
+            exe=self.src.parent/'Game.exe'
+            exe.write_bytes(b'test')
+            d.install(pc,('Game.exe',''))
+            folder=d.LIBRARY/'windows'/'Fixture'
+            self.assertEqual((folder/'launch.txt').read_text().strip(),'Game.exe')
+            self.assertTrue(exe.samefile(folder/'Game.exe'))
+            self.assertTrue(any(g[1]=='Fixture' for g in d.library.entries(d.LIBRARY)))
 
     def test_options(self):
         body,_=d.multipart(b'fixture',d.SAVE+'/'+self.key,14400)

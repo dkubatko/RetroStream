@@ -27,15 +27,6 @@ def entries(root):
         for path in sorted((root/system).glob('*')):
             if path.is_file() and path.suffix.lower()[1:] in extensions.split():
                 yield system.upper(), path.stem, core, str(path)
-    if root==UPLOAD:
-        for ident,(system,title,filename) in read(PORTABLE).items():
-            path=Path(filename)
-            base=Path('/media/library')/ident
-            if path.is_file() and path.resolve().is_relative_to(base) and not base.is_symlink():
-                if system in SYSTEMS:
-                    yield system.upper(),title,SYSTEMS[system][0],str(path)
-                elif system in ('windows','dos'):
-                    yield system.upper(),title,system,str(base),str(path.relative_to(base))
     for system in ('windows', 'dos'):
         for spec in sorted((root/system).glob('*/launch.txt')):
             try:
@@ -57,8 +48,7 @@ import fcntl
 
 from art import scene
 
-UPLOAD = HOME/'imports'
-PORTABLE = CONFIG/'portable.json'
+GAMES = Path('/games')
 META = CONFIG/'library.json'
 LOCK = CONFIG/'library.lock'
 ART = CONFIG/'covers'
@@ -99,30 +89,29 @@ def scan():
             scene(name).save(ART/(name+'.png'))
         prefs=read(META)
         catalog={}
-        for root in (Path('/games'),UPLOAD):
-            for system,title,*args in entries(root):
-                key=hashlib.sha256(json.dumps(args).encode()).hexdigest()[:20]
-                catalog[key]=args
-                if args[0]=='nestopia' and args[1]=='/tmp/tree.nes':
-                    art='tree'
-                elif args[0]=='demo':
-                    art='flag'
-                elif args[0]=='windows' and args[2].lower()=='jul99.exe':
-                    art='cabin'
-                else:
-                    art=key
-                    if not (ART/(key+'.png')).exists():
-                        tile=Image.new('RGB',(960,576),'#182949')
-                        pen=ImageDraw.Draw(tile)
-                        for i in range(16):
-                            pen.rectangle((0,i*36,960,i*36+17),'#1f365a')
-                        pen.text((480,288),system,anchor='mm',fill='#f4cc75',
-                                 font=ImageFont.truetype('DejaVuSans-Bold.ttf',114))
-                        tile.save(ART/(key+'.png'))
-                game=prefs.setdefault(key,dict(id=key,title=title,system=system.upper(),
-                    favorite=False,hidden=False,last=0,art=art))
-                game['available']=True
-                game['nativePointer']=args[0]=='demo'
+        for system,title,*args in entries(GAMES):
+            key=hashlib.sha256(json.dumps(args).encode()).hexdigest()[:20]
+            catalog[key]=args
+            if args[0]=='nestopia' and args[1]=='/tmp/tree.nes':
+                art='tree'
+            elif args[0]=='demo':
+                art='flag'
+            elif args[0]=='windows' and args[2].lower()=='jul99.exe':
+                art='cabin'
+            else:
+                art=key
+                if not (ART/(key+'.png')).exists():
+                    tile=Image.new('RGB',(960,576),'#182949')
+                    pen=ImageDraw.Draw(tile)
+                    for i in range(16):
+                        pen.rectangle((0,i*36,960,i*36+17),'#1f365a')
+                    pen.text((480,288),system,anchor='mm',fill='#f4cc75',
+                             font=ImageFont.truetype('DejaVuSans-Bold.ttf',114))
+                    tile.save(ART/(key+'.png'))
+            game=prefs.setdefault(key,dict(id=key,title=title,system=system.upper(),
+                favorite=False,hidden=False,last=0,art=art))
+            game['available']=True
+            game['nativePointer']=args[0]=='demo'
         for key,game in prefs.items():
             game['available']=key in catalog
         save(CONFIG/'catalog.json',catalog)
