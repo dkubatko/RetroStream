@@ -10,7 +10,12 @@ image=ghcr.io/dkubatko/retrostream:$revision
   docker pull -q $image
   test \"\$(docker image inspect $image --format '{{index .Config.Labels \"org.opencontainers.image.revision\"}}')\" = '$revision'
   if docker inspect retrostream >/dev/null 2>&1; then
-    if docker top retrostream -eo comm | grep -Eq '^(retroarch|dosbox|.*\\.exe)$'; then
+    if [ \"\$(docker inspect --format '{{.State.Running}}' retrostream)\" = true ]; then
+      processes=\$(docker top retrostream -eo pid,comm)
+    else
+      processes=''
+    fi
+    if echo \"\$processes\" | grep -Eq '[[:space:]](retroarch|dosbox|.*\\.exe)$'; then
       echo 'Quit the active game in Moonlight before deploying.' >&2
       exit 1
     fi
